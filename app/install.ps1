@@ -86,7 +86,24 @@ function Start-NumTick([string]$dir) {
 }
 
 if ($Silent) {
-    try { Install-NumTick $InstallDir $true $true $false { param($m) $m }; if (-not $NoShell) { Start-NumTick $InstallDir } } catch { $_.Exception.Message; exit 1 }
+    # 화면 없이 설치하고 진행 상황을 콘솔에 표시 (한 줄 설치에서 사용)
+    Write-Host ''
+    Write-Host "  NumTick $Version 설치" -ForegroundColor Cyan
+    Write-Host '  ----------------------------------------'
+    $step = { param($m) Write-Host "  - $m" }
+    try {
+        Install-NumTick $InstallDir $true $true $false $step
+        if (-not $NoShell) { & $step 'NumTick 실행'; Start-NumTick $InstallDir }
+        Write-Host '  ----------------------------------------'
+        Write-Host '  설치가 완료되었습니다.' -ForegroundColor Green
+        Write-Host "  설치 위치: $InstallDir"
+        Write-Host '  사용 방법: 작업 표시줄 트레이의 열쇠 아이콘 클릭 → [+ 추가]'
+        Write-Host '  제거 방법: 설정 > 앱 > NumTick > 제거'
+        Write-Host ''
+    } catch {
+        Write-Host "  설치하지 못했습니다: $($_.Exception.Message)" -ForegroundColor Red
+        exit 1
+    }
     return
 }
 

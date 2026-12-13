@@ -18,7 +18,7 @@ cmd 또는 PowerShell에서 다음 한 줄을 실행하십시오.
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/BS1997/numtick/main/web-install.ps1 | iex"
 ```
 
-설치 마법사가 열리면 안내에 따라 [다음] → 동의 → [설치] → [마침]을 클릭하십시오.
+별도의 설치 화면 없이 바로 설치되며, 진행 상황이 창에 표시됩니다. 설치가 끝나면 NumTick이 자동으로 실행됩니다.
 
 - 설치 위치: `%LOCALAPPDATA%\Programs\NumTick`
 - 기본 옵션: Windows 시작 시 자동 실행, 시작 메뉴 바로 가기
