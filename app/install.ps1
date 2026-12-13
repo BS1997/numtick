@@ -42,7 +42,14 @@ function Install-NumTick([string]$dir, [bool]$startMenu, [bool]$autoRun, [bool]$
     }
     & $log "파일 복사 중: $dir"
     New-Item -ItemType Directory -Force (Join-Path $dir 'icons') | Out-Null
-    foreach ($n in 'NumTick.ps1', 'qr_read.py', 'start.vbs', 'uninstall.ps1') { Copy-Item (Join-Path $Src $n) (Join-Path $dir $n) -Force }
+    foreach ($n in 'NumTick.ps1', 'start.vbs', 'uninstall.ps1') { Copy-Item (Join-Path $Src $n) (Join-Path $dir $n) -Force }
+    # QR 읽기 구성 요소 (ZXing.Net). 저장소에서는 lib\ 아래, 설치 파일(.exe)에서는 같은 폴더에 있음
+    New-Item -ItemType Directory -Force (Join-Path $dir 'lib') | Out-Null
+    foreach ($n in 'zxing.dll', 'THIRD-PARTY-NOTICES.txt') {
+        $p = Join-Path $Src "lib\$n"; if (-not (Test-Path $p)) { $p = Join-Path $Src $n }
+        if (Test-Path $p) { Copy-Item $p (Join-Path $dir "lib\$n") -Force }
+    }
+    Remove-Item (Join-Path $dir 'qr_read.py') -Force -ErrorAction SilentlyContinue   # 예전 버전의 파이썬 QR 읽기
     foreach ($n in 'otp.ico', 'otp_tray.ico') { Copy-Item (Join-Path $Src $n) (Join-Path $dir "icons\$n") -Force }
 
     $old = Join-Path $env:USERPROFILE 'OtpTray\accounts.json'

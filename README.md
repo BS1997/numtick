@@ -8,6 +8,7 @@ Windows 작업 표시줄 트레이에서 OTP(일회용 인증 번호)를 바로 
 - 설정키, otpauth 주소, QR 이미지로 계정 등록
 - 여러 계정 등록, 순서·이름 변경, 삭제
 - 관리자 권한 없이 현재 사용자 계정에 설치
+- 추가 설치 프로그램 불필요 (Windows 기본 PowerShell로 동작)
 - 인터넷으로 아무 정보도 보내지 않음
 
 ## 설치
@@ -52,7 +53,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/BS1
 | 경로 | 내용 |
 |---|---|
 | `app/NumTick.ps1` | 트레이 프로그램 (PowerShell + WinForms) |
-| `app/qr_read.py` | QR 이미지 읽기 (zxing-cpp) |
+| `app/lib/zxing.dll` | QR 이미지 읽기 ([ZXing.Net](https://github.com/micjahn/ZXing.Net) 0.16.9, Apache 2.0) |
 | `app/install.ps1`, `app/uninstall.ps1` | 설치 마법사, 제거 |
 | `install.ps1` | 한 줄 설치 스크립트 |
 | `tools/build-setup.ps1` | 설치 파일(`NumTick_Setup.exe`) 만들기 |

@@ -6,8 +6,11 @@ $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $app = Join-Path $root 'app'
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force $dist | Out-Null
+$stage = Join-Path $env:TEMP 'numtick_stage'
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item (Join-Path $app '*') $stage -Force; Copy-Item (Join-Path $app 'lib\*') $stage -Force
 
-$files = 'install.vbs', 'install.ps1', 'uninstall.ps1', 'NumTick.ps1', 'qr_read.py', 'start.vbs', 'otp.ico', 'otp_tray.ico'
+$files = 'install.vbs', 'install.ps1', 'uninstall.ps1', 'NumTick.ps1', 'start.vbs', 'otp.ico', 'otp_tray.ico', 'zxing.dll', 'THIRD-PARTY-NOTICES.txt'
 $i = 0; $strings = ($files | ForEach-Object { "FILE$i=`"$_`""; $i++ }) -join "`r`n"
 $i = 0; $list = ($files | ForEach-Object { "%FILE$i%="; $i++ }) -join "`r`n"
 $target = Join-Path $dist 'NumTick_Setup.exe'
@@ -46,7 +49,7 @@ AdminQuietInstCmd=
 UserQuietInstCmd=
 $strings
 [SourceFiles]
-SourceFiles0=$app\
+SourceFiles0=$stage\
 [SourceFiles0]
 $list
 "@

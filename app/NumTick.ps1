@@ -1,7 +1,7 @@
 ﻿# NumTick — OTP 번호 트레이 앱 (폴더명 OtpTray)
 # 작업 표시줄 트레이에 상주하며, 아이콘을 누르면 등록한 계정들의 현재 OTP(TOTP) 번호를 보여준다.
 # - 번호를 누르면 클립보드에 복사 (30초 뒤 클립보드에 그 번호가 그대로 있으면 지움)
-# - 계정 여러 개 등록: 설정키(Base32), otpauth:// 주소, QR 이미지(파일·캡처 붙여넣기·끌어다 놓기, qr_read.py + zxing-cpp)
+# - 계정 여러 개 등록: 설정키(Base32), otpauth:// 주소, QR 이미지(파일·캡처 붙여넣기·끌어다 놓기, ZXing.Net)
 # - 비밀키는 Windows DPAPI로 암호화해 저장 → 이 PC의 이 Windows 사용자만 풀 수 있음
 #   -SelfTest : RFC 6238 표준 테스트 값으로 OTP 계산이 맞는지 확인하고 끝냄
 param([switch]$SelfTest, [string]$LayoutShot, [string]$PopupShot, [string]$DataPath)   # -LayoutShot <png> : 추가 창 모양을 그림으로 저장하고 끝냄 (테스트용)
@@ -294,35 +294,48 @@ function Show-Popup {
 $popup.add_Deactivate({ $popup.Hide(); $script:HiddenAt = Get-Date })
 $popup.add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Escape') { $popup.Hide() } })
 
-# --- QR 읽기 (qr_read.py + zxing-cpp). 결과는 메모리로만 받고 디스크에 남기지 않음 ---
-# QR 읽기용 파이썬: 설정 파일(python_path.txt) → 알려진 위치 → PATH 순서로 찾음. 없으면 QR 기능만 안내 후 건너뜀
-$PythonExe = $null
-$cands = @()
-$ppFile = Join-Path $Dir 'python_path.txt'
-if (Test-Path $ppFile) { $cands += (Get-Content $ppFile -Raw).Trim() }
-$cands += (Join-Path $env:USERPROFILE '.conda\envs\py38\python.exe')
-$cands += @(Get-Command python.exe -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch 'WindowsApps' } | ForEach-Object Source)
-foreach ($c in $cands) { if ($c -and (Test-Path $c)) { $PythonExe = $c; break } }
-if (-not $PythonExe) { $PythonExe = 'python.exe (설치 안 됨: python.org에서 설치 후 pip install zxing-cpp pillow)' }
-$QrScript = Join-Path $Dir 'qr_read.py'
+# --- QR 읽기 (ZXing.Net: lib\zxing.dll, Apache 2.0). 이미지는 메모리로만 읽고 디스크에 남기지 않음 ---
+$ZxingDll = Join-Path $Dir 'lib\zxing.dll'
+$script:ZxingLoaded = $false
 function Read-QrImage([string]$arg) {
-    if (-not (Test-Path $PythonExe) -or -not (Test-Path $QrScript)) {
-        return [pscustomobject]@{ ok = $false; error = "QR 읽기 도구를 찾을 수 없어요.`n$PythonExe" }
+    function Fail($m) { [pscustomobject]@{ ok = $false; error = $m } }
+    if (-not $script:ZxingLoaded) {
+        if (-not (Test-Path $ZxingDll)) { return (Fail "QR 읽기 구성 요소가 없습니다.`n$ZxingDll`nNumTick을 다시 설치하십시오.") }
+        try { Add-Type -Path $ZxingDll; $script:ZxingLoaded = $true } catch { return (Fail "QR 읽기 구성 요소를 불러오지 못했습니다.`n$($_.Exception.Message)") }
     }
+    $img = $null
     try {
-        $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = $PythonExe
-        $psi.Arguments = '-I "' + $QrScript + '" "' + $arg + '"'
-        $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
-        $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
-        $psi.WorkingDirectory = $Dir
-        $p = [System.Diagnostics.Process]::Start($psi)
-        $out = $p.StandardOutput.ReadToEnd(); [void]$p.StandardError.ReadToEnd()
-        $p.WaitForExit(20000) | Out-Null
-        if (-not $out) { return [pscustomobject]@{ ok = $false; error = 'QR 읽기에 실패했어요.' } }
-        $out | ConvertFrom-Json
+        if ($arg -eq '--clipboard') {
+            if ([System.Windows.Forms.Clipboard]::ContainsImage()) {
+                $img = New-Object System.Drawing.Bitmap ([System.Windows.Forms.Clipboard]::GetImage())
+            } elseif ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
+                $file = @([System.Windows.Forms.Clipboard]::GetFileDropList()) | Where-Object { $_ -match '\.(png|jpe?g|bmp|gif|webp)$' } | Select-Object -First 1
+                if ($file) { $arg = $file }
+            }
+            if (-not $img -and $arg -eq '--clipboard') { return (Fail "클립보드에 이미지가 없어요.`nWin + Shift + S로 QR을 캡처한 뒤 다시 눌러 주세요.") }
+        }
+        if (-not $img) {
+            # 파일을 잠그지 않도록 메모리로 읽어서 엶
+            $ms = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($arg))
+            $img = New-Object System.Drawing.Bitmap ([System.Drawing.Image]::FromStream($ms))
+            $ms.Dispose()
+        }
+        $reader = New-Object ZXing.BarcodeReader
+        $reader.Options.TryHarder = $true
+        $reader.AutoRotate = $true
+        $text = $null
+        foreach ($scale in 1, 2, 3) {   # 작은 캡처도 읽히도록 확대해서 다시 시도
+            $bmp = if ($scale -eq 1) { $img } else { New-Object System.Drawing.Bitmap $img, ($img.Width * $scale), ($img.Height * $scale) }
+            $res = $reader.Decode($bmp)
+            if ($scale -ne 1) { $bmp.Dispose() }
+            if ($res -and $res.Text) { $text = $res.Text; break }
+        }
+        if (-not $text) { return (Fail "이미지에서 QR 코드를 찾지 못했어요.`nQR이 잘리지 않게 다시 캡처해 주세요.") }
+        [pscustomobject]@{ ok = $true; texts = @($text) }
     } catch {
-        [pscustomobject]@{ ok = $false; error = "QR 읽기 오류: $($_.Exception.Message)" }
+        Fail "QR 읽기 오류: $($_.Exception.Message)"
+    } finally {
+        if ($img) { $img.Dispose() }
     }
 }
 
