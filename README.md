@@ -15,7 +15,7 @@ Windows 작업 표시줄 트레이에서 OTP(일회용 인증 번호)를 바로 
 cmd 또는 PowerShell에서 다음 한 줄을 실행하십시오.
 
 ```
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/BS1997/numtick/main/web-install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/BS1997/numtick/main/install.ps1 | iex"
 ```
 
 별도의 설치 화면 없이 바로 설치되며, 진행 상황이 창에 표시됩니다. 설치가 끝나면 NumTick이 자동으로 실행됩니다.
@@ -43,14 +43,6 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/BS1
 - 설정키를 잃어버리면 각 서비스에서 OTP를 다시 등록해야 합니다. PC를 교체하기 전에 재등록 방법을 확인하십시오.
 - OTP 번호는 PC 시계를 기준으로 계산됩니다. Windows 시간 자동 동기화를 켜 두십시오.
 
-## QR 이미지 등록 요건
-
-QR 이미지 읽기에는 Python과 다음 패키지가 필요합니다. 설정키 등록은 Python 없이 사용할 수 있습니다.
-
-```
-pip install zxing-cpp pillow
-```
-
 ## 제거
 
 설정 > 앱 > NumTick > 제거. 제거할 때 등록된 계정의 보존 여부를 선택할 수 있습니다.
@@ -62,7 +54,7 @@ pip install zxing-cpp pillow
 | `app/NumTick.ps1` | 트레이 프로그램 (PowerShell + WinForms) |
 | `app/qr_read.py` | QR 이미지 읽기 (zxing-cpp) |
 | `app/install.ps1`, `app/uninstall.ps1` | 설치 마법사, 제거 |
-| `web-install.ps1` | 한 줄 설치 스크립트 |
+| `install.ps1` | 한 줄 설치 스크립트 |
 | `tools/build-setup.ps1` | 설치 파일(`NumTick_Setup.exe`) 만들기 |
 
 OTP 계산은 RFC 6238(TOTP)을 따르며, `NumTick.ps1 -SelfTest`로 표준 테스트 값을 확인할 수 있습니다.

@@ -1,4 +1,4 @@
-# NumTick 한 줄 설치
+# NumTick 한 줄 설치 (예전 주소 — 새 주소는 install.ps1)
 #   cmd 또는 PowerShell에서:
 #   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/BS1997/numtick/main/web-install.ps1 | iex"
 #
