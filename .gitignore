@@ -1,0 +1,6 @@
+# 등록한 계정(암호화된 설정키)은 절대 올리지 않음
+accounts.json
+*.json.bak
+python_path.txt
+dist/
+*.bak*
